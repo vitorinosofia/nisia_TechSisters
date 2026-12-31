@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { saveProfileAndResume, type ResumeSourceMode } from '../lib/resumeProfile';
+import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
 
 interface ProfileData {
   full_name: string;
@@ -41,6 +42,8 @@ export function Perfil() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const [profile, setProfile] = useState<ProfileData>({
     full_name: '',
@@ -205,6 +208,27 @@ export function Perfil() {
   async function handleSignOut() {
     await supabase.auth.signOut();
     navigate('/entrar');
+  }
+
+  async function handleDeleteAccount() {
+    setDeletingAccount(true);
+    setErrorMsg(null);
+    try {
+      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('delete-account');
+      if (error) throw new Error(error.message);
+      if (!data?.deleted) throw new Error('Não foi possível confirmar a exclusão da conta.');
+
+      await supabase.auth.signOut();
+      navigate('/entrar', {
+        replace: true,
+        state: { infoMsg: 'Sua conta foi excluída.' },
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Não foi possível excluir a conta.');
+      setDeleteDialogOpen(false);
+    } finally {
+      setDeletingAccount(false);
+    }
   }
 
   if (loading) {
@@ -495,6 +519,32 @@ export function Perfil() {
           </button>
         </form>
       </section>
+
+      <section className="rounded-[20px] border border-[#8E213C]/30 bg-[#FFF8F8] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-[18px] font-extrabold text-[#8E213C]">Excluir minha conta</h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#57454F]">
+            Remove permanentemente seu perfil, currículos e dados associados. Esta ação não pode ser desfeita.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDeleteDialogOpen(true)}
+          className="min-h-[44px] rounded-full border border-[#8E213C] bg-[#FFFDFA] px-5 text-sm font-extrabold text-[#8E213C] hover:bg-[#FCE9EB]"
+        >
+          Excluir conta
+        </button>
+      </section>
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        title="Excluir sua conta?"
+        description="Seu perfil, currículos, análises e candidaturas serão removidos permanentemente."
+        confirmLabel="Excluir minha conta"
+        loading={deletingAccount}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={() => void handleDeleteAccount()}
+      />
     </div>
   );
 }

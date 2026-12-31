@@ -1,16 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   Building2,
   Check,
   Plus,
   ShieldCheck,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import { COMPANY_FOCUS_PLUM, CompanyShell } from '../../components/CompanyShell';
 import { supabase } from '../../lib/supabase';
+import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 
 interface CompanyFormState {
   id?: string;
@@ -47,6 +49,7 @@ const DEFAULT_COMPANY: CompanyFormState = {
 };
 
 export function CompanyProfile() {
+  const navigate = useNavigate();
   const [form, setForm] = useState<CompanyFormState>(DEFAULT_COMPANY);
   const [initialForm, setInitialForm] = useState<CompanyFormState>(DEFAULT_COMPANY);
   const [newCulture, setNewCulture] = useState('');
@@ -54,6 +57,8 @@ export function CompanyProfile() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -174,6 +179,26 @@ export function CompanyProfile() {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível salvar os dados.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeletingAccount(true);
+    setErrorMsg(null);
+    try {
+      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('delete-account');
+      if (error) throw new Error(error.message);
+      if (!data?.deleted) throw new Error('Não foi possível confirmar a exclusão da conta.');
+
+      await supabase.auth.signOut();
+      navigate('/empresas/entrar', {
+        replace: true,
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Não foi possível excluir a conta.');
+      setDeleteDialogOpen(false);
+    } finally {
+      setDeletingAccount(false);
     }
   }
 
@@ -449,6 +474,33 @@ export function CompanyProfile() {
           </button>
         </div>
       </form>
+
+      <section className="mt-5 rounded-[20px] border border-[#8E213C]/30 bg-[#FFF8F8] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-[18px] font-extrabold text-[#8E213C]">Excluir conta empresarial</h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#57454F]">
+            Remove permanentemente os dados da empresa, vagas, mensagens e a conta de acesso.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDeleteDialogOpen(true)}
+          className="min-h-[44px] rounded-full border border-[#8E213C] bg-[#FFFDFA] px-5 text-sm font-extrabold text-[#8E213C] inline-flex items-center justify-center gap-2 hover:bg-[#FCE9EB]"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
+          <span>Excluir conta</span>
+        </button>
+      </section>
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        title="Excluir a conta empresarial?"
+        description="O perfil da empresa, vagas publicadas, mensagens e dados associados serão removidos permanentemente."
+        confirmLabel="Excluir conta empresarial"
+        loading={deletingAccount}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={() => void handleDeleteAccount()}
+      />
     </CompanyShell>
   );
 }
