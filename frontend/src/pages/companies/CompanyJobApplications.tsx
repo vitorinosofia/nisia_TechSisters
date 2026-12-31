@@ -24,6 +24,7 @@ import { COMPANY_FOCUS_PLUM, CompanyShell } from '../../components/CompanyShell'
 import { type StageAssessmentConfig } from '../../components/ApplicationTimelineCard';
 import { supabase } from '../../lib/supabase';
 import { pythonApi } from '../../lib/pythonApi';
+import { downloadTextFallback } from '../../lib/downloadFallback';
 import { buildMatchSummary } from '../../utils/candidateMatch';
 
 interface JobSummary {
@@ -559,7 +560,9 @@ export function CompanyJobApplications() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Falha ao gerar o PDF do currículo.');
+      const message = err instanceof Error ? err.message : 'Falha ao gerar o PDF do currículo.';
+      downloadTextFallback(item.resume_text, `curriculo-${item.candidate_name}`, 'md');
+      setErrorMsg(`${message} O currículo foi baixado em Markdown como alternativa.`);
     }
   }
 

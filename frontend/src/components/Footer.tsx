@@ -1,14 +1,12 @@
 import { Link } from 'react-router-dom';
+import { BrandMark } from './BrandMark';
 
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-[#1F1F1F] bg-[#32112D] text-[#FAF6F0]">
       <div className="mx-auto max-w-[1312px] px-5 sm:px-6 lg:px-0 py-7 grid grid-cols-1 sm:grid-cols-[1fr_auto] items-center gap-6">
         <div className="min-w-0">
-          <Link to="/" className="inline-flex items-center gap-1.5 text-[28px] font-extrabold leading-[1.25] tracking-[-0.07em] text-[#FAF6F0]">
-            <span aria-hidden="true">✳</span>
-            <span>nísia</span>
-          </Link>
+          <BrandMark variant="light" className="text-[28px] lg:text-[28px]" />
           <p className="text-xs text-[#F4DDED] mt-1">
             Carreira feita por e para mulheres.
           </p>

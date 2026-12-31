@@ -145,10 +145,12 @@ export function Advisor() {
 
     try {
       const options = preselect(jobs, resumeText);
-      const response = await fetch(`${API_URL}/career-chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke<{
+        reply: string;
+        areas: string[];
+        job_ids: string[];
+      }>('career-chat', {
+        body: {
           resume_text: resumeText.slice(0, 20000),
           messages: history.slice(-12).map((msg) => ({
             role: msg.role,
@@ -158,11 +160,10 @@ export function Advisor() {
             ...job,
             id: String(job.id),
           })),
-        }),
+        },
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const data = (await response.json()) as { reply: string; areas: string[]; job_ids: string[] };
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error('O consultor não retornou uma resposta.');
       setMessages([
         ...history,
         {
@@ -172,10 +173,14 @@ export function Advisor() {
           jobs: options.filter((job) => data.job_ids.includes(String(job.id))),
         },
       ]);
-    } catch {
+    } catch (err) {
       setMessages(messages);
       setInput(content);
-      setError('Não consegui responder agora. Tente enviar de novo.');
+      setError(
+        err instanceof Error
+          ? `${err.message} Tente enviar novamente.`
+          : 'Não consegui responder agora. Tente enviar novamente.',
+      );
     } finally {
       setSending(false);
     }

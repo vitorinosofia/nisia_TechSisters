@@ -34,7 +34,7 @@ export function CompanyTalents() {
     const payload =
       'id' in talent
         ? {
-            talent_id: talent.id,
+            talent_id: id,
             talent_name: talent.name,
             talent_role: talent.role,
             talent_level: String(talent.level),

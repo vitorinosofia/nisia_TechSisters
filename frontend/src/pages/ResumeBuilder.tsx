@@ -13,9 +13,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { pythonApi } from '../lib/pythonApi';
-
-// Use o mesmo endereço da API que a página de análise usa
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || '/api';
+import { downloadTextFallback } from '../lib/downloadFallback';
 
 type ExperienceKind = 'professional' | 'academic';
 
@@ -296,9 +294,11 @@ export function ResumeBuilder() {
       URL.revokeObjectURL(url);
       setFeedback({ type: 'ok', text: 'PDF gerado e pronto para baixar.' });
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Não foi possível gerar o PDF.';
+      downloadTextFallback(resumeText, 'curriculo-nisia', 'md');
       setFeedback({
         type: 'err',
-        text: err instanceof Error ? `Não foi possível gerar o PDF. ${err.message}` : 'Não foi possível gerar o PDF.',
+        text: `${message} O currículo foi baixado em Markdown como alternativa.`,
       });
     } finally {
       setExportingPdf(false);
@@ -326,18 +326,12 @@ export function ResumeBuilder() {
 
     setFormalizing(true);
     try {
-      const response = await fetch(`${API_URL}/formalize-resume`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fields),
-        signal: AbortSignal.timeout(60_000),
+      const { data, error } = await supabase.functions.invoke<FormalizableFields>('formalize-resume', {
+        body: fields,
       });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        const detail = typeof body?.detail === 'string' ? body.detail : 'sem detalhes';
-        throw new Error(`Erro ${response.status}: ${detail}`);
-      }
-      const result = (await response.json()) as FormalizableFields;
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error('O serviço não retornou o currículo formalizado.');
+      const result = data;
 
       setOriginal({
         targetRole,

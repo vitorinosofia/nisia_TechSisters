@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, Download, FileText } from 'lucide-react';
 import { pythonApi } from '../lib/pythonApi';
+import { downloadTextFallback } from '../lib/downloadFallback';
 
 interface MissingPrompt {
   gap: string;
@@ -130,7 +131,9 @@ export function ResumeAdaptResult() {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Falha ao gerar PDF.');
+      const message = err instanceof Error ? err.message : 'Falha ao gerar PDF.';
+      downloadTextFallback(draftText, 'curriculo-adaptado-nisia', 'md');
+      setErrorMsg(`${message} O currículo foi baixado em Markdown como alternativa.`);
     } finally {
       setExporting(false);
     }

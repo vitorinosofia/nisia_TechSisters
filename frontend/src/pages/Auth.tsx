@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { consumePendingRedirect } from '../lib/pendingRedirect';
 import { AuthEditorialPanel } from '../components/AuthEditorialPanel';
+import { BrandMark } from '../components/BrandMark';
 
 type AuthMode = 'login' | 'signup';
 
@@ -228,16 +229,10 @@ export function Auth() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[#FAF6F0] text-[#251823]">
-      {/* Topbar limpa idêntica aos prints */}
+      {/* Topbar limpa */}
       <header className="w-full border-b border-[#1F1F1F]/25 bg-[#FAF6F0]">
         <div className="max-w-[1360px] mx-auto px-5 lg:px-12 py-4 flex items-center justify-between">
-          <Link
-            to="/"
-            className="text-[24px] lg:text-[30px] font-extrabold tracking-[-0.07em] text-[#6B0F62] flex items-center gap-1.5"
-          >
-            <span aria-hidden="true">✳</span>
-            <span>nísia</span>
-          </Link>
+          <BrandMark className="lg:text-[30px]" />
 
           {mode === 'login' ? (
             <Link

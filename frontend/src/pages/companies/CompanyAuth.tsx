@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { BrandMark } from '../../components/BrandMark';
 import { COMPANY_FOCUS_PLUM } from '../../components/CompanyShell';
 import { supabase } from '../../lib/supabase';
 
@@ -43,6 +44,7 @@ export function CompanyAuth() {
           await supabase.from('profiles').upsert({
             id: data.user.id,
             full_name: name.trim(),
+            lgpd_consent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           });
           navigate('/empresas/dashboard', { replace: true });
@@ -70,13 +72,10 @@ export function CompanyAuth() {
     <div className="min-h-screen flex flex-col justify-between bg-[#FAF6F0] text-[#251823]">
       <header className="w-full border-b border-[#1F1F1F]/25 bg-[#FAF6F0]">
         <div className="max-w-[1360px] mx-auto px-5 lg:px-12 py-4 flex items-center justify-between">
-          <Link
+          <BrandMark
             to="/"
-            className={`text-[24px] lg:text-[30px] font-extrabold tracking-[-0.07em] text-[#6B0F62] flex items-center gap-1.5 rounded-[8px] ${COMPANY_FOCUS_PLUM}`}
-          >
-            <span aria-hidden="true">✳</span>
-            <span>nísia</span>
-          </Link>
+            className={`lg:text-[30px] rounded-[8px] ${COMPANY_FOCUS_PLUM}`}
+          />
           <Link
             to="/empresas"
             className={`rounded-full border border-[#6B0F62] text-[#6B0F62] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F4E7F1] transition-colors ${COMPANY_FOCUS_PLUM}`}

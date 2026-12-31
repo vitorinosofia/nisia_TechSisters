@@ -1,6 +1,40 @@
+import { supabase } from './supabase';
+
 const API_BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
   '/api';
+
+function edgeErrorMessage(error: unknown, data: unknown, functionName: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message) return message;
+  }
+  if (typeof data === 'object' && data !== null && 'error' in data) {
+    const message = (data as { error?: unknown }).error;
+    if (typeof message === 'string' && message) return message;
+  }
+  return `Falha ao chamar ${functionName}.`;
+}
+
+async function invokeEdge<T>(functionName: string, body: unknown): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { data, error } = await supabase.functions.invoke(functionName, {
+      body: body as Record<string, unknown>,
+    });
+    if (!error) return data as T;
+
+    const message = edgeErrorMessage(error, data, functionName);
+    const status = (error as { context?: { status?: number }; status?: number }).context?.status
+      ?? (error as { status?: number }).status;
+    if (attempt === 0 && (status === 429 || status === 503)) {
+      await new Promise((resolve) => window.setTimeout(resolve, 600));
+      continue;
+    }
+    throw new Error(message);
+  }
+  throw new Error(`Falha ao chamar ${functionName}.`);
+}
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -39,13 +73,13 @@ export const pythonApi = {
     job_description: string;
     job_title?: string | null;
     job_url?: string | null;
-  }) => postJson('/analyze-resume', payload),
+  }) => invokeEdge('analyze-resume', payload),
 
   explainGap: (payload: {
     skill: string;
     reason: string;
     job_title?: string;
-  }) => postJson<{ explanation: string }>('/explain-gap', payload),
+  }) => invokeEdge<{ explanation: string }>('explain-gap', payload),
 
   adaptResume: (payload: {
     resume_text: string;
@@ -53,7 +87,7 @@ export const pythonApi = {
     job_title?: string | null;
     matched_skills?: Array<{ skill: string; evidence: string }>;
     missing_skills?: Array<{ skill: string; reason: string; priority?: 'alta' | 'média' | 'baixa' }>;
-  }) => postJson('/adapt-resume', payload),
+  }) => invokeEdge('adapt-resume', payload),
 
   mergeResume: (payload: {
     adapted_resume_draft: string;
