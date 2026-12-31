@@ -1,14 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   BriefcaseBusiness,
   Building2,
   ChevronDown,
   LayoutGrid,
+  LogOut,
   Users,
   X,
 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 export const COMPANY_FOCUS_PLUM =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B0F62]';
@@ -18,6 +20,7 @@ export type CompanySection = 'dashboard' | 'talents' | 'jobs' | 'profile';
 interface CompanyShellProps {
   title: string;
   active: CompanySection;
+  companyName?: string;
   children: ReactNode;
 }
 
@@ -47,20 +50,35 @@ const NAV_ITEMS: Array<{
   },
 ];
 
-export function CompanyShell({ title, active, children }: CompanyShellProps) {
+export function CompanyShell({
+  title,
+  active,
+  companyName = 'Lumina Tech',
+  children,
+}: CompanyShellProps) {
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const currentItem =
     NAV_ITEMS.find((item) => item.key === active) ?? NAV_ITEMS[0];
   const CurrentIcon = currentItem.icon;
 
+  async function handleSignOut() {
+    setSigningOut(true);
+    setMobileMenuOpen(false);
+    await supabase.auth.signOut();
+    navigate('/empresas', { replace: true });
+  }
+
   return (
     <div className="w-screen relative left-1/2 -ml-[50vw] min-h-[calc(100vh-73px)] flex flex-col lg:flex-row">
-      {/* Navegação mobile compacta e expansível (mesmos rótulos do desktop) */}
+      {/* Navegação mobile compacta e expansível */}
       <div className="lg:hidden border-b border-[#1F1F1F] bg-[#FFFDFA]">
         <div className="px-4 py-3 flex items-center justify-between gap-3">
           <Link
             to="/empresas/perfil"
+            aria-current={active === 'profile' ? 'page' : undefined}
             onClick={() => setMobileMenuOpen(false)}
             className={`flex items-center gap-2.5 min-w-0 rounded-[12px] p-1 -m-1 hover:bg-[#FAF6F0] transition-colors ${COMPANY_FOCUS_PLUM}`}
           >
@@ -69,7 +87,7 @@ export function CompanyShell({ title, active, children }: CompanyShellProps) {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-[#251823] truncate">
-                Lumina Tech
+                {companyName}
               </p>
               <p className="text-[11px] font-semibold text-[#57454F] truncate">
                 Conta empresarial
@@ -131,6 +149,16 @@ export function CompanyShell({ title, active, children }: CompanyShellProps) {
               <span>Publicar vaga</span>
               <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </Link>
+
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className={`min-h-[44px] w-full rounded-full border border-[#8E213C]/40 bg-[#FCE9EB] py-2.5 px-4 text-sm font-extrabold text-[#8E213C] inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity ${COMPANY_FOCUS_PLUM}`}
+            >
+              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{signingOut ? 'Saindo...' : 'Sair da conta'}</span>
+            </button>
           </div>
         )}
       </div>
@@ -140,13 +168,17 @@ export function CompanyShell({ title, active, children }: CompanyShellProps) {
         <Link
           to="/empresas/perfil"
           aria-current={active === 'profile' ? 'page' : undefined}
-          className={`flex items-center gap-3 pb-6 border-b border-[#DACECA] rounded-[12px] p-1 -m-1 mb-5 hover:bg-[#FAF6F0] transition-colors ${COMPANY_FOCUS_PLUM}`}
+          className={`flex items-center gap-3 pb-6 border-b border-[#DACECA] rounded-[12px] p-1 -m-1 mb-5 transition-colors ${COMPANY_FOCUS_PLUM} ${
+            active === 'profile' ? 'bg-[#F4E7F1]' : 'hover:bg-[#FAF6F0]'
+          }`}
         >
           <div className="w-11 h-11 rounded-[12px] bg-[#F78AD0] border border-[#1F1F1F] flex items-center justify-center shrink-0">
             <Building2 className="w-5 h-5 text-[#1F1F1F]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-extrabold text-[#251823] truncate">Lumina Tech</p>
+            <p className="text-sm font-extrabold text-[#251823] truncate">
+              {companyName}
+            </p>
             <p className="text-xs font-semibold text-[#57454F]">Conta empresarial</p>
           </div>
         </Link>
@@ -181,6 +213,16 @@ export function CompanyShell({ title, active, children }: CompanyShellProps) {
           <span>Publicar vaga</span>
           <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
         </Link>
+
+        <button
+          type="button"
+          disabled={signingOut}
+          onClick={() => void handleSignOut()}
+          className={`mt-auto min-h-[44px] w-full rounded-[14px] border border-[#8E213C]/40 bg-[#FCE9EB] px-4 py-2.5 text-xs font-extrabold text-[#8E213C] inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity ${COMPANY_FOCUS_PLUM}`}
+        >
+          <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{signingOut ? 'Saindo...' : 'Sair da conta'}</span>
+        </button>
       </aside>
 
       {/* Conteúdo principal */}

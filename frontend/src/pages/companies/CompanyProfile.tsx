@@ -4,362 +4,451 @@ import {
   ArrowUpRight,
   Building2,
   Check,
-  Globe,
-  MapPin,
-  Pencil,
+  Plus,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react';
 import { COMPANY_FOCUS_PLUM, CompanyShell } from '../../components/CompanyShell';
 import { supabase } from '../../lib/supabase';
 
-interface CompanyProfileData {
+interface CompanyFormState {
+  id?: string;
   name: string;
+  sector: string;
   tagline: string;
   about: string;
-  sector: string;
   size: string;
   location: string;
   website: string;
-  cultureHighlights: string[];
-  hiringAreas: string[];
+  culture_highlights: string[];
+  hiring_areas: string[];
 }
 
-const INITIAL_PROFILE: CompanyProfileData = {
+const DEFAULT_COMPANY: CompanyFormState = {
   name: 'Lumina Tech',
-  tagline: 'Produtos digitais acessíveis com foco em impacto real e equipes diversas.',
+  sector: 'Tecnologia e Produto Digital',
+  tagline: 'Conta empresarial nísia',
   about:
     'A Lumina Tech desenvolve plataformas web e de dados para pequenas e médias empresas. Priorizamos processos seletivos transparentes, critérios objetivos por competência, remuneração clara e acompanhamento de onboarding para pessoas em início ou transição de carreira.',
-  sector: 'Tecnologia e Produto Digital',
   size: '51–200 pessoas',
   location: 'São Paulo · Híbrido e Remoto',
   website: 'https://luminatech.exemplo.com',
-  cultureHighlights: [
-    'Entrevistas estruturadas com rubrica pública',
-    'Mentoria interna nos primeiros 90 dias',
-    'Política de flexibilidade e saúde mental',
+  culture_highlights: [
+    'Transparência salarial nas vagas',
+    'Feedback estruturado em todas as etapas',
+    'Mentoria e onboarding acompanhado',
   ],
-  hiringAreas: ['Frontend', 'Dados & BI', 'Product Design', 'Engenharia de Software'],
+  hiring_areas: [
+    'Engenharia de Software',
+    'Dados e Analytics',
+    'Produto e Design',
+  ],
 };
 
 export function CompanyProfile() {
-  const [profile, setProfile] = useState<CompanyProfileData>(INITIAL_PROFILE);
-  const [draft, setDraft] = useState<CompanyProfileData>(INITIAL_PROFILE);
-  const [isEditing, setIsEditing] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [form, setForm] = useState<CompanyFormState>(DEFAULT_COMPANY);
+  const [initialForm, setInitialForm] = useState<CompanyFormState>(DEFAULT_COMPANY);
+  const [newCulture, setNewCulture] = useState('');
+  const [newArea, setNewArea] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return;
+      const user = auth.user;
+      if (!user) return;
+
       const { data } = await supabase
         .from('companies')
         .select('*')
-        .eq('owner_id', auth.user.id)
+        .eq('owner_id', user.id)
         .maybeSingle();
+
       if (!data) return;
-      const mapped: CompanyProfileData = {
-        name: data.name || INITIAL_PROFILE.name,
-        tagline: data.tagline || INITIAL_PROFILE.tagline,
-        about: data.about || INITIAL_PROFILE.about,
-        sector: data.sector || INITIAL_PROFILE.sector,
-        size: data.size || INITIAL_PROFILE.size,
-        location: data.location || INITIAL_PROFILE.location,
-        website: data.website || INITIAL_PROFILE.website,
-        cultureHighlights: Array.isArray(data.culture_highlights) ? data.culture_highlights : INITIAL_PROFILE.cultureHighlights,
-        hiringAreas: Array.isArray(data.hiring_areas) ? data.hiring_areas : INITIAL_PROFILE.hiringAreas,
+
+      const loaded: CompanyFormState = {
+        id: data.id,
+        name: data.name || DEFAULT_COMPANY.name,
+        sector: data.sector || DEFAULT_COMPANY.sector,
+        tagline: data.tagline || DEFAULT_COMPANY.tagline,
+        about: data.about || DEFAULT_COMPANY.about,
+        size: data.size || DEFAULT_COMPANY.size,
+        location: data.location || DEFAULT_COMPANY.location,
+        website: data.website || DEFAULT_COMPANY.website,
+        culture_highlights: Array.isArray(data.culture_highlights)
+          ? data.culture_highlights
+          : DEFAULT_COMPANY.culture_highlights,
+        hiring_areas: Array.isArray(data.hiring_areas)
+          ? data.hiring_areas
+          : DEFAULT_COMPANY.hiring_areas,
       };
-      setProfile(mapped);
-      setDraft(mapped);
+
+      setForm(loaded);
+      setInitialForm(loaded);
     })();
   }, []);
 
-  async function handleSave(e: FormEvent) {
-    e.preventDefault();
-    const savedProfile = {
-      ...draft,
-      name: draft.name.trim() || INITIAL_PROFILE.name,
-      tagline: draft.tagline.trim() || INITIAL_PROFILE.tagline,
-      about: draft.about.trim() || INITIAL_PROFILE.about,
-    };
-    setProfile(savedProfile);
-    try {
-      const { data: auth } = await supabase.auth.getUser();
-      if (auth.user) {
-        await supabase.from('companies').upsert({
-          owner_id: auth.user.id,
-          name: savedProfile.name,
-          tagline: savedProfile.tagline,
-          about: savedProfile.about,
-          sector: savedProfile.sector,
-          size: savedProfile.size,
-          location: savedProfile.location,
-          website: savedProfile.website,
-          culture_highlights: savedProfile.cultureHighlights,
-          hiring_areas: savedProfile.hiringAreas,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'owner_id' });
-      }
-    } catch {
-      // Mantém a edição visível mesmo sem conexão momentânea.
+  function addCultureItem() {
+    const clean = newCulture.trim();
+    if (!clean) return;
+    if (form.culture_highlights.some((item) => item.toLowerCase() === clean.toLowerCase())) {
+      setNewCulture('');
+      return;
     }
-    setIsEditing(false);
-    setSavedNotice(true);
-    window.setTimeout(() => setSavedNotice(false), 3000);
+    setForm((prev) => ({
+      ...prev,
+      culture_highlights: [...prev.culture_highlights, clean],
+    }));
+    setNewCulture('');
   }
 
-  function handleCancel() {
-    setDraft(profile);
-    setIsEditing(false);
+  function removeCultureItem(itemToRemove: string) {
+    setForm((prev) => ({
+      ...prev,
+      culture_highlights: prev.culture_highlights.filter((item) => item !== itemToRemove),
+    }));
+  }
+
+  function addHiringArea() {
+    const clean = newArea.trim();
+    if (!clean) return;
+    if (form.hiring_areas.some((item) => item.toLowerCase() === clean.toLowerCase())) {
+      setNewArea('');
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      hiring_areas: [...prev.hiring_areas, clean],
+    }));
+    setNewArea('');
+  }
+
+  function removeHiringArea(itemToRemove: string) {
+    setForm((prev) => ({
+      ...prev,
+      hiring_areas: prev.hiring_areas.filter((item) => item !== itemToRemove),
+    }));
+  }
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setFeedback(null);
+    setErrorMsg(null);
+
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      const user = auth.user;
+      if (!user) throw new Error('Faça login na conta empresarial para salvar.');
+
+      const payload = {
+        owner_id: user.id,
+        name: form.name.trim() || 'Minha Empresa',
+        sector: form.sector.trim(),
+        tagline: form.tagline.trim(),
+        about: form.about.trim(),
+        size: form.size.trim(),
+        location: form.location.trim(),
+        website: form.website.trim(),
+        culture_highlights: form.culture_highlights,
+        hiring_areas: form.hiring_areas,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data: saved, error } = await supabase
+        .from('companies')
+        .upsert(payload, { onConflict: 'owner_id' })
+        .select('*')
+        .single();
+
+      if (error) throw error;
+
+      const nextState: CompanyFormState = { ...form, id: saved.id };
+      setForm(nextState);
+      setInitialForm(nextState);
+      setFeedback('Perfil da empresa atualizado com sucesso.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Não foi possível salvar os dados.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <CompanyShell title="Perfil da empresa" active="profile">
-      <div className="space-y-6">
-        {/* Cabeçalho editorial do perfil */}
-        <section className="overflow-hidden rounded-[20px] border border-[#1F1F1F] bg-[#FFFDFA]">
-          <div className="bg-[#6B0F62] border-b border-[#1F1F1F] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+    <CompanyShell title="Perfil da empresa" active="profile" companyName={form.name}>
+      {feedback && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-5 rounded-[14px] border border-[#354707]/30 bg-[#EFF5D7] px-4 py-3 flex items-center gap-2 text-sm font-bold text-[#354707]"
+        >
+          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{feedback}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="mb-5 rounded-[14px] border border-[#8E213C]/30 bg-[#FCE9EB] px-4 py-3 text-sm font-bold text-[#8E213C]"
+        >
+          {errorMsg}
+        </div>
+      )}
+
+      <form onSubmit={handleSave} className="space-y-6">
+        {/* Card principal da empresa */}
+        <section className="overflow-hidden rounded-[22px] border border-[#1F1F1F] bg-[#FFFDFA]">
+          <div className="bg-[#6B0F62] px-5 sm:px-7 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-[#1F1F1F]">
+            <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-[14px] bg-[#F78AD0] border border-[#1F1F1F] flex items-center justify-center shrink-0">
                 <Building2 className="w-6 h-6 text-[#1F1F1F]" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-[#F78AD0]">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#F78AD0]">
                   Conta empresarial verificada
-                </span>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#FFFDFA] truncate">
-                  {profile.name}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#FFFDFA] leading-tight">
+                  {form.name || 'Minha Empresa'}
                 </h2>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {!isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraft(profile);
-                    setIsEditing(true);
-                  }}
-                  className={`bg-[#9CC322] text-[#1F1F1F] border border-[#1F1F1F] rounded-full px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 hover:opacity-95 ${COMPANY_FOCUS_PLUM}`}
-                >
-                  <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Editar dados</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className={`bg-[#FFFDFA] text-[#251823] border border-[#1F1F1F] rounded-full px-4 py-2 text-xs font-extrabold hover:bg-[#FAF6F0] ${COMPANY_FOCUS_PLUM}`}
-                >
-                  Cancelar
-                </button>
-              )}
-
-              <Link
-                to="/empresas/vagas/nova"
-                className={`bg-[#FFFDFA] text-[#251823] border border-[#1F1F1F] rounded-full px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1 hover:bg-[#FAF6F0] ${COMPANY_FOCUS_PLUM}`}
-              >
-                <span>Publicar vaga</span>
-                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            </div>
+            <Link
+              to="/empresas/vagas/nova"
+              className={`bg-[#FFFDFA] text-[#251823] border border-[#1F1F1F] rounded-full px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-[#FAF6F0] transition-colors ${COMPANY_FOCUS_PLUM}`}
+            >
+              <span>Publicar vaga</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-5">
-            {savedNotice && (
-              <p
-                role="status"
-                className="rounded-[12px] border border-[#1F1F1F] bg-[#EFF5D7] px-4 py-2.5 text-xs font-extrabold text-[#251823] inline-flex items-center gap-2"
-              >
-                <Check className="w-4 h-4 text-[#354707]" aria-hidden="true" />
-                <span>Informações do perfil atualizadas.</span>
-              </p>
-            )}
+          <div className="p-5 sm:p-7 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+                <span>Nome da empresa</span>
+                <input
+                  className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+              </label>
 
-            {isEditing ? (
-              <form onSubmit={handleSave} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                    Nome da empresa
-                    <input
-                      type="text"
-                      required
-                      value={draft.name}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-                      className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                    />
-                  </label>
+              <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+                <span>Segmento</span>
+                <input
+                  className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
+                  value={form.sector}
+                  onChange={(e) => setForm({ ...form, sector: e.target.value })}
+                />
+              </label>
+            </div>
 
-                  <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                    Segmento
-                    <input
-                      type="text"
-                      value={draft.sector}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, sector: e.target.value }))}
-                      className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                    />
-                  </label>
-                </div>
+            <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+              <span>Frase de apresentação</span>
+              <input
+                className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
+                value={form.tagline}
+                onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+              />
+            </label>
 
-                <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                  Frase de apresentação
-                  <input
-                    type="text"
-                    value={draft.tagline}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, tagline: e.target.value }))}
-                    className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                  />
-                </label>
+            <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+              <span>Sobre a empresa (missão, cultura e como contratam)</span>
+              <textarea
+                rows={4}
+                className={`nisia-input resize-y ${COMPANY_FOCUS_PLUM}`}
+                value={form.about}
+                onChange={(e) => setForm({ ...form, about: e.target.value })}
+              />
+            </label>
 
-                <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                  Sobre a empresa (missão, cultura e como contratam)
-                  <textarea
-                    rows={4}
-                    value={draft.about}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, about: e.target.value }))}
-                    className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                  />
-                </label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+                <span>Porte</span>
+                <input
+                  className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
+                  value={form.size}
+                  onChange={(e) => setForm({ ...form, size: e.target.value })}
+                />
+              </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                    Porte
-                    <input
-                      type="text"
-                      value={draft.size}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, size: e.target.value }))}
-                      className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                    />
-                  </label>
+              <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+                <span>Localização / modelo</span>
+                <input
+                  className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
+                  value={form.location}
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                />
+              </label>
 
-                  <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                    Localização / modelo
-                    <input
-                      type="text"
-                      value={draft.location}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, location: e.target.value }))}
-                      className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                    />
-                  </label>
-
-                  <label className="block space-y-1 text-xs font-extrabold text-[#251823]">
-                    Site institucional
-                    <input
-                      type="url"
-                      value={draft.website}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, website: e.target.value }))}
-                      className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
-                    />
-                  </label>
-                </div>
-
-                <div className="flex flex-wrap gap-3 pt-1">
-                  <button
-                    type="submit"
-                    className={`nisia-btn-primary ${COMPANY_FOCUS_PLUM}`}
-                  >
-                    Salvar alterações
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    className={`nisia-btn-secondary ${COMPANY_FOCUS_PLUM}`}
-                  >
-                    Descartar
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <p className="text-base sm:text-lg font-extrabold text-[#251823]">
-                  {profile.tagline}
-                </p>
-                <p className="text-sm leading-relaxed text-[#57454F]">{profile.about}</p>
-
-                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                  <div className="rounded-[14px] border border-[#1F1F1F] bg-[#FAF6F0] p-3.5">
-                    <dt className="text-[11px] font-extrabold uppercase tracking-wider text-[#57454F]">
-                      Segmento e porte
-                    </dt>
-                    <dd className="mt-1 text-sm font-extrabold text-[#251823]">
-                      {profile.sector} · {profile.size}
-                    </dd>
-                  </div>
-
-                  <div className="rounded-[14px] border border-[#1F1F1F] bg-[#FAF6F0] p-3.5">
-                    <dt className="text-[11px] font-extrabold uppercase tracking-wider text-[#57454F] inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Localização</span>
-                    </dt>
-                    <dd className="mt-1 text-sm font-extrabold text-[#251823]">
-                      {profile.location}
-                    </dd>
-                  </div>
-
-                  <div className="rounded-[14px] border border-[#1F1F1F] bg-[#FAF6F0] p-3.5">
-                    <dt className="text-[11px] font-extrabold uppercase tracking-wider text-[#57454F] inline-flex items-center gap-1">
-                      <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Site</span>
-                    </dt>
-                    <dd className="mt-1 text-sm font-extrabold text-[#6B0F62] truncate">
-                      <a
-                        href={profile.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`hover:underline ${COMPANY_FOCUS_PLUM}`}
-                      >
-                        {profile.website.replace(/^https?:\/\//, '')}
-                      </a>
-                    </dd>
-                  </div>
-                </dl>
-              </>
-            )}
+              <label className="block space-y-1.5 text-xs font-extrabold text-[#251823]">
+                <span>Site institucional</span>
+                <input
+                  type="url"
+                  className={`nisia-input ${COMPANY_FOCUS_PLUM}`}
+                  value={form.website}
+                  onChange={(e) => setForm({ ...form, website: e.target.value })}
+                />
+              </label>
+            </div>
           </div>
         </section>
 
-        {/* Cultura e áreas em destaque */}
+        {/* Os dois blocos inferiores editáveis */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <section className="overflow-hidden rounded-[20px] border border-[#1F1F1F] bg-[#FFFDFA]">
+          {/* Card verde: Compromissos e cultura */}
+          <section className="overflow-hidden rounded-[20px] border border-[#1F1F1F] bg-[#FFFDFA] flex flex-col">
             <div className="bg-[#9CC322] border-b border-[#1F1F1F] px-5 py-3.5 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#1F1F1F]" aria-hidden="true" />
-              <h3 className="text-base font-extrabold text-[#1F1F1F]">
+              <h3 className="text-sm font-extrabold text-[#1F1F1F]">
                 Compromissos e cultura
               </h3>
             </div>
-            <ul className="p-5 space-y-2.5">
-              {profile.cultureHighlights.map((item) => (
-                <li
-                  key={item}
-                  className="rounded-[12px] border border-[#1F1F1F] bg-[#FAF6F0] px-4 py-3 text-sm font-bold text-[#251823]"
+
+            <div className="p-5 space-y-4 flex-1">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newCulture}
+                  onChange={(e) => setNewCulture(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCultureItem();
+                    }
+                  }}
+                  placeholder="Ex.: Licença parental estendida, mentoria..."
+                  className={`nisia-input text-xs ${COMPANY_FOCUS_PLUM}`}
+                />
+                <button
+                  type="button"
+                  onClick={addCultureItem}
+                  aria-label="Adicionar compromisso"
+                  className={`shrink-0 rounded-full bg-[#9CC322] text-[#1F1F1F] border border-[#1F1F1F] px-3.5 text-xs font-extrabold inline-flex items-center gap-1 hover:opacity-90 ${COMPANY_FOCUS_PLUM}`}
                 >
-                  {item}
-                </li>
-              ))}
-            </ul>
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Adicionar</span>
+                </button>
+              </div>
+
+              {form.culture_highlights.length === 0 ? (
+                <p className="text-xs text-[#57454F]">
+                  Nenhum compromisso cadastrado ainda. Adicione acima para destacar no perfil.
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {form.culture_highlights.map((item) => (
+                    <li
+                      key={item}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF5D7] border border-[#354707]/30 px-3 py-1 text-xs font-bold text-[#354707]"
+                    >
+                      <span>{item}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeCultureItem(item)}
+                        aria-label={`Remover ${item}`}
+                        className="rounded-full p-0.5 hover:bg-[#354707]/15"
+                      >
+                        <X className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
 
-          <section className="overflow-hidden rounded-[20px] border border-[#1F1F1F] bg-[#FFFDFA]">
+          {/* Card laranja: Áreas de contratação */}
+          <section className="overflow-hidden rounded-[20px] border border-[#1F1F1F] bg-[#FFFDFA] flex flex-col">
             <div className="bg-[#F47B20] border-b border-[#1F1F1F] px-5 py-3.5 flex items-center gap-2">
               <Users className="w-4 h-4 text-[#1F1F1F]" aria-hidden="true" />
-              <h3 className="text-base font-extrabold text-[#1F1F1F]">
+              <h3 className="text-sm font-extrabold text-[#1F1F1F]">
                 Áreas de contratação
               </h3>
             </div>
-            <div className="p-5 flex flex-wrap gap-2">
-              {profile.hiringAreas.map((area) => (
-                <span
-                  key={area}
-                  className="rounded-full border border-[#1F1F1F] bg-[#F78AD0]/35 px-3.5 py-1.5 text-xs font-extrabold text-[#251823]"
+
+            <div className="p-5 space-y-4 flex-1">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newArea}
+                  onChange={(e) => setNewArea(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addHiringArea();
+                    }
+                  }}
+                  placeholder="Ex.: Engenharia de Software, Dados, UX..."
+                  className={`nisia-input text-xs ${COMPANY_FOCUS_PLUM}`}
+                />
+                <button
+                  type="button"
+                  onClick={addHiringArea}
+                  aria-label="Adicionar área de contratação"
+                  className={`shrink-0 rounded-full bg-[#F47B20] text-[#1F1F1F] border border-[#1F1F1F] px-3.5 text-xs font-extrabold inline-flex items-center gap-1 hover:opacity-90 ${COMPANY_FOCUS_PLUM}`}
                 >
-                  {area}
-                </span>
-              ))}
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Adicionar</span>
+                </button>
+              </div>
+
+              {form.hiring_areas.length === 0 ? (
+                <p className="text-xs text-[#57454F]">
+                  Nenhuma área adicionada ainda. Informe as áreas em que vocês costumam contratar.
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {form.hiring_areas.map((area) => (
+                    <li
+                      key={area}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#FCEBD9] border border-[#6D310D]/30 px-3 py-1 text-xs font-bold text-[#6D310D]"
+                    >
+                      <span>{area}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeHiringArea(area)}
+                        aria-label={`Remover ${area}`}
+                        className="rounded-full p-0.5 hover:bg-[#6D310D]/15"
+                      >
+                        <X className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </section>
         </div>
-      </div>
+
+        {/* Barra de ações inferior */}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="submit"
+            disabled={saving}
+            className={`nisia-btn-primary ${COMPANY_FOCUS_PLUM}`}
+          >
+            {saving ? 'Salvando...' : 'Salvar alterações'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setForm(initialForm);
+              setFeedback(null);
+              setErrorMsg(null);
+            }}
+            className={`nisia-btn-secondary ${COMPANY_FOCUS_PLUM}`}
+          >
+            Descartar
+          </button>
+        </div>
+      </form>
     </CompanyShell>
   );
 }
