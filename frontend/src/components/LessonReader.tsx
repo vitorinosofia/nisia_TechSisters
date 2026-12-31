@@ -580,78 +580,91 @@ export function LessonReader({
         <div
           role="toolbar"
           aria-label="Ferramentas de leitura da aula"
-          className="no-print flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-[#DACECA]/70"
+          className="no-print bg-[#FAF6F0] border border-[#DACECA] rounded-[16px] p-3 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={speaking}
-              onClick={handleToggleSpeech}
-              className={`min-h-[38px] px-3.5 rounded-full text-[12px] font-bold bg-[#FFFDFA] text-[#251823] border border-[#1F1F1F] inline-flex items-center gap-1.5 hover:bg-[#F4E7F1] ${FOCUS_RING}`}
-            >
-              {speaking ? (
-                <>
-                  <Square className="w-3.5 h-3.5 text-[#6B0F62]" aria-hidden="true" />
-                  <span>Parar áudio</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="w-3.5 h-3.5 text-[#6B0F62]" aria-hidden="true" />
-                  <span>Ouvir aula</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              aria-label={`Tamanho da fonte atual: ${fontSizePx} pixels. Clique para alternar`}
-              onClick={() => setFontSizePx((p) => (p === 16 ? 18 : p === 18 ? 20 : 16))}
-              className={`min-h-[38px] px-3 rounded-full text-[12px] font-bold bg-[#FFFDFA] text-[#251823] border border-[#DACECA] hover:border-[#1F1F1F] ${FOCUS_RING}`}
-            >
-              {fontSizePx}px
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#57454F]">
-              <Highlighter className="w-3.5 h-3.5 text-[#6B0F62]" aria-hidden="true" />
-              <span>Grifar</span>
-            </span>
-
-            {(Object.keys(HIGHLIGHT_STYLES) as Array<TextHighlight['color']>).map((colorKey) => {
-              const isSelected = activeColor === colorKey;
-              return (
-                <button
-                  key={colorKey}
-                  type="button"
-                  aria-pressed={isSelected}
-                  aria-label={`Grifar seleção em ${HIGHLIGHT_STYLES[colorKey].label}`}
-                  onClick={() => handleApplyHighlight(colorKey)}
-                  className={`w-9 h-9 sm:w-7 sm:h-7 rounded-full border border-[#1F1F1F] ${HIGHLIGHT_STYLES[colorKey].swatch} hover:scale-105 transition-transform ${FOCUS_RING} ${
-                    isSelected ? 'ring-2 ring-[#6B0F62] ring-offset-2 ring-offset-[#FFFDFA]' : ''
-                  }`}
-                />
-              );
-            })}
-
-            {highlights.length > 0 && (
+          <div className="flex items-center justify-between sm:justify-start gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  persistHighlights([]);
-                  setSelectionHint('Todos os grifos foram removidos.');
-                }}
-                className={`min-h-[34px] px-2.5 rounded-full text-[12px] font-bold text-[#57454F] hover:text-[#251823] inline-flex items-center gap-1 ${FOCUS_RING}`}
+                aria-pressed={speaking}
+                onClick={handleToggleSpeech}
+                className={`min-h-[38px] px-3.5 rounded-full text-[12px] font-bold bg-[#FFFDFA] text-[#251823] border border-[#1F1F1F] inline-flex items-center gap-1.5 hover:bg-[#F4E7F1] ${FOCUS_RING}`}
               >
-                <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Limpar</span>
+                {speaking ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 text-[#6B0F62]" aria-hidden="true" />
+                    <span>Parar</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-[#6B0F62]" aria-hidden="true" />
+                    <span>Ouvir aula</span>
+                  </>
+                )}
               </button>
-            )}
+
+              <button
+                type="button"
+                aria-label={`Tamanho da fonte atual: ${fontSizePx} pixels. Clique para alternar`}
+                onClick={() => setFontSizePx((p) => (p === 16 ? 18 : p === 18 ? 20 : 16))}
+                className={`min-h-[38px] px-3 rounded-full text-[12px] font-bold bg-[#FFFDFA] text-[#251823] border border-[#DACECA] hover:border-[#1F1F1F] ${FOCUS_RING}`}
+              >
+                {fontSizePx}px
+              </button>
+            </div>
 
             <button
               type="button"
               onClick={handlePrintLesson}
-              className={`min-h-[38px] px-3.5 rounded-full text-[12px] font-extrabold bg-[#6B0F62] text-[#FFFDFA] border border-[#6B0F62] inline-flex items-center gap-1.5 hover:opacity-90 ${FOCUS_RING}`}
+              className={`sm:hidden min-h-[38px] px-3.5 rounded-full text-[12px] font-extrabold bg-[#6B0F62] text-[#FFFDFA] border border-[#1F1F1F] inline-flex items-center gap-1.5 hover:opacity-95 ${FOCUS_RING}`}
+            >
+              <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>PDF</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#DACECA]/70">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#57454F] mr-0.5">
+                <Highlighter className="w-3.5 h-3.5 text-[#6B0F62]" aria-hidden="true" />
+                <span>Grifar</span>
+              </span>
+
+              {(Object.keys(HIGHLIGHT_STYLES) as Array<TextHighlight['color']>).map((colorKey) => {
+                const isSelected = activeColor === colorKey;
+                return (
+                  <button
+                    key={colorKey}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`Grifar seleção em ${HIGHLIGHT_STYLES[colorKey].label}`}
+                    onClick={() => handleApplyHighlight(colorKey)}
+                    className={`w-7 h-7 sm:w-6 sm:h-6 rounded-full border border-[#1F1F1F] ${HIGHLIGHT_STYLES[colorKey].swatch} hover:scale-105 transition-transform ${FOCUS_RING} ${
+                      isSelected ? 'ring-2 ring-[#6B0F62] ring-offset-2 ring-offset-[#FAF6F0]' : ''
+                    }`}
+                  />
+                );
+              })}
+
+              {highlights.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    persistHighlights([]);
+                    setSelectionHint('Todos os grifos foram removidos.');
+                  }}
+                  className={`min-h-[34px] px-2.5 rounded-full text-[12px] font-bold text-[#57454F] hover:text-[#251823] inline-flex items-center gap-1 ${FOCUS_RING}`}
+                >
+                  <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Limpar</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handlePrintLesson}
+              className={`hidden sm:inline-flex min-h-[38px] px-3.5 rounded-full text-[12px] font-extrabold bg-[#6B0F62] text-[#FFFDFA] border border-[#1F1F1F] items-center gap-1.5 hover:opacity-95 ${FOCUS_RING}`}
             >
               <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Salvar em PDF</span>
