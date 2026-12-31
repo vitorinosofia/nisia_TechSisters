@@ -5,6 +5,7 @@ import { ArrowUpRight, User } from 'lucide-react';
 interface TopBarProps {
   variant?: 'home' | 'default';
   centerSlot?: ReactNode;
+  isCompanyArea?: boolean;
 }
 
 function NisiaAsterisk({ className = 'w-6 h-6 lg:w-7 lg:h-7' }: { className?: string }) {
@@ -25,7 +26,11 @@ function NisiaAsterisk({ className = 'w-6 h-6 lg:w-7 lg:h-7' }: { className?: st
   );
 }
 
-export function TopBar({ variant = 'default', centerSlot }: TopBarProps) {
+export function TopBar({
+  variant = 'default',
+  centerSlot,
+  isCompanyArea = false,
+}: TopBarProps) {
   if (variant === 'home') {
     return (
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-16 pt-3.5 pb-2 flex items-center justify-between gap-2 lg:grid lg:grid-cols-3">
@@ -55,25 +60,28 @@ export function TopBar({ variant = 'default', centerSlot }: TopBarProps) {
   return (
     <div className="w-full flex items-center justify-between gap-4">
       <Link
-        to="/"
+        to={isCompanyArea ? '/empresas/dashboard' : '/'}
         className="text-[24px] lg:text-[32px] font-extrabold leading-[1.25] tracking-[-0.07em] text-[#6B0F62] flex items-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#251823]"
       >
         <NisiaAsterisk className="w-5 h-5 lg:w-7 lg:h-7" />
         <span>nísia</span>
       </Link>
 
-      <div className="hidden lg:flex justify-center flex-1">
-        {centerSlot}
-      </div>
+      {!isCompanyArea && (
+        <>
+          <div className="hidden lg:flex justify-center flex-1">
+            {centerSlot}
+          </div>
 
-      {/* Meu perfil no padrão verde-limão (#9CC322) + texto/ícone roxo (#6B0F62) */}
-      <Link
-        to="/perfil"
-        className="bg-[#9CC322] text-[#6B0F62] border-[1.5px] border-[#1F1F1F] rounded-full px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#251823]"
-      >
-        <span>Meu perfil</span>
-        <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      </Link>
+          <Link
+            to="/perfil"
+            className="bg-[#9CC322] text-[#6B0F62] border-[1.5px] border-[#1F1F1F] rounded-full px-4 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#251823]"
+          >
+            <span>Meu perfil</span>
+            <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+        </>
+      )}
     </div>
   );
 }

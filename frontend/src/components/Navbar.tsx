@@ -8,7 +8,8 @@ export function Navbar() {
   const isCompanyArea =
     pathname === '/empresas/dashboard' ||
     pathname.startsWith('/empresas/talentos') ||
-    pathname.startsWith('/empresas/vagas');
+    pathname.startsWith('/empresas/vagas') ||
+    pathname === '/empresas/perfil';
 
   return (
     <header className="w-full relative z-30 bg-[#FAF6F0]">
@@ -19,6 +20,7 @@ export function Navbar() {
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-16 py-3.5 lg:py-4">
             <TopBar
               variant="default"
+              isCompanyArea={isCompanyArea}
               centerSlot={
                 isCompanyArea ? null : (
                   <NavPill className="lg:w-[min(780px,58vw)]" />
