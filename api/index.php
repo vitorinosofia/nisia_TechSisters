@@ -219,41 +219,85 @@ function pdf_escape(string $text): string
 function build_resume_pdf(string $text): string
 {
     $lines = preg_split('/\r\n|\r|\n/', $text) ?: [];
-    $stream = "BT\n/F1 16 Tf\n50 790 Td\n";
-    $first = true;
+    $wrappedLines = [];
+    $pageWidthCharacters = 92;
     foreach ($lines as $line) {
         $line = trim($line);
         if ($line === '') {
-            $stream .= "0 -12 Td\n";
+            $wrappedLines[] = '';
             continue;
         }
-        $fontSize = $first ? 16 : 10;
-        $stream .= sprintf("/F1 %d Tf\n(%s) Tj\n", $fontSize, pdf_escape($line));
-        $stream .= "0 -" . ($first ? 22 : 14) . " Td\n";
-        $first = false;
+        $chunks = wordwrap($line, $pageWidthCharacters, "\n", true);
+        foreach (explode("\n", $chunks) as $chunk) {
+            $wrappedLines[] = $chunk;
+        }
     }
-    $stream .= "ET";
+
+    $linesPerPage = 50;
+    $pageStreams = [];
+    for ($offset = 0; $offset < count($wrappedLines); $offset += $linesPerPage) {
+        $streamLines = array_slice($wrappedLines, $offset, $linesPerPage);
+        $stream = "BT\n/F1 10 Tf\n50 790 Td\n";
+        foreach ($streamLines as $index => $line) {
+            if ($index > 0) {
+                $stream .= "0 -14 Td\n";
+            }
+            if ($line !== '') {
+                $stream .= sprintf("(%s) Tj\n", pdf_escape($line));
+            } else {
+                $stream .= "() Tj\n";
+            }
+        }
+        $stream .= "ET";
+        $pageStreams[] = $stream;
+    }
+    if (!$pageStreams) {
+        $pageStreams[] = "BT\n/F1 10 Tf\n50 790 Td\n() Tj\nET";
+    }
+
+    $pageCount = count($pageStreams);
+    $pageObjectIds = [];
+    $contentObjectIds = [];
+    $nextObjectId = 4;
+    for ($pageIndex = 0; $pageIndex < $pageCount; $pageIndex++) {
+        $pageObjectIds[] = $nextObjectId++;
+        $contentObjectIds[] = $nextObjectId++;
+    }
+    $fontObjectId = 3;
+    $kids = implode(' ', array_map(static fn(int $id): string => $id . ' 0 R', $pageObjectIds));
 
     $objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        "<< /Length " . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream",
+        1 => "<< /Type /Catalog /Pages 2 0 R >>",
+        2 => "<< /Type /Pages /Kids [$kids] /Count $pageCount >>",
+        $fontObjectId => "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ];
+    foreach ($pageObjectIds as $index => $pageObjectId) {
+        $contentObjectId = $contentObjectIds[$index];
+        $objects[$pageObjectId] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 $fontObjectId 0 R >> >> /Contents $contentObjectId 0 R >>";
+        $stream = $pageStreams[$index];
+        $objects[$contentObjectId] = "<< /Length " . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream";
+    }
+    ksort($objects);
+
     $pdf = "%PDF-1.4\n";
     $offsets = [0];
-    foreach ($objects as $index => $object) {
-        $offsets[] = strlen($pdf);
-        $pdf .= ($index + 1) . " 0 obj\n" . $object . "\nendobj\n";
+    $maxObjectId = max(array_keys($objects));
+    for ($objectId = 1; $objectId <= $maxObjectId; $objectId++) {
+        if (!isset($objects[$objectId])) {
+            continue;
+        }
+        $offsets[$objectId] = strlen($pdf);
+        $pdf .= $objectId . " 0 obj\n" . $objects[$objectId] . "\nendobj\n";
     }
     $xref = strlen($pdf);
-    $pdf .= "xref\n0 " . (count($objects) + 1) . "\n";
+    $pdf .= "xref\n0 " . ($maxObjectId + 1) . "\n";
     $pdf .= "0000000000 65535 f \n";
-    for ($i = 1; $i < count($offsets); $i++) {
-        $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+    for ($objectId = 1; $objectId <= $maxObjectId; $objectId++) {
+        $pdf .= isset($offsets[$objectId])
+            ? sprintf("%010d 00000 n \n", $offsets[$objectId])
+            : "0000000000 65535 f \n";
     }
-    $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\n";
+    $pdf .= "trailer\n<< /Size " . ($maxObjectId + 1) . " /Root 1 0 R >>\n";
     $pdf .= "startxref\n" . $xref . "\n%%EOF";
     return $pdf;
 }

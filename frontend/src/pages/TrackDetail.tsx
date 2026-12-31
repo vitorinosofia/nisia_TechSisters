@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { baseFrontendWebCourse } from '../data/courses/base-frontend-web';
@@ -16,6 +16,9 @@ const COR_CAPA = {
   pink: 'bg-[#F78AD0]',
 };
 
+const FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6B0F62]';
+
 export function TrilhaDetalhe() {
   const { slug } = useParams<{ slug: string }>();
   const item = TRILHAS_E_CURSOS.find((t) => t.slug === slug) ?? TRILHAS_E_CURSOS[0];
@@ -23,6 +26,10 @@ export function TrilhaDetalhe() {
   const aulasPlanas = useMemo(() => item.modulos.flatMap((m) => m.aulas), [item]);
   const [aulaAtivaId, setAulaAtivaId] = useState(aulasPlanas[0]?.id ?? '');
   const { completedSteps, toggleStep, setCurrentLesson } = useTrackProgress(item.slug);
+
+  useEffect(() => {
+    setAulaAtivaId(aulasPlanas[0]?.id ?? '');
+  }, [item.slug, aulasPlanas]);
 
   const aulaAtual = aulasPlanas.find((a) => a.id === aulaAtivaId) ?? aulasPlanas[0];
   const aulaAtualIndex = aulasPlanas.findIndex((a) => a.id === aulaAtual?.id);
@@ -56,14 +63,20 @@ export function TrilhaDetalhe() {
 
   return (
     <div className="space-y-6 w-full min-w-0 overflow-x-hidden">
-      <Link
-        to="/trilhas"
-        className="no-print inline-flex items-center gap-2 text-sm font-extrabold text-[#6B0F62]"
-      >
-        <ArrowLeft className="w-4 h-4" /> Voltar para trilhas
-      </Link>
+      <nav aria-label="Retorno para trilhas" className="no-print">
+        <Link
+          to="/trilhas"
+          className={`inline-flex items-center gap-2 text-sm font-extrabold text-[#6B0F62] rounded-full py-1 px-1 hover:underline ${FOCUS_RING}`}
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Voltar para trilhas</span>
+        </Link>
+      </nav>
 
-      <section className="no-print bg-[#FFFDFA] border border-[#1F1F1F] rounded-[18px] overflow-hidden">
+      <section
+        aria-labelledby="trilha-detalhe-titulo"
+        className="no-print bg-[#FFFDFA] border border-[#1F1F1F] rounded-[18px] overflow-hidden"
+      >
         <div
           className={`${COR_CAPA[item.corCapa]} px-6 py-3 border-b border-[#1F1F1F] text-xs font-extrabold uppercase`}
         >
@@ -71,10 +84,19 @@ export function TrilhaDetalhe() {
         </div>
         <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold text-[#251823] break-words">{item.titulo}</h1>
+            <h1
+              id="trilha-detalhe-titulo"
+              className="text-3xl font-extrabold text-[#251823] break-words"
+            >
+              {item.titulo}
+            </h1>
             <p className="text-sm text-[#57454F] mt-1 break-words">{item.objetivo}</p>
           </div>
-          <div className="text-xs font-extrabold text-[#251823] shrink-0">
+          <div
+            role="status"
+            aria-label={`Progresso da trilha: ${completedSteps.length} de ${aulasPlanas.length} aulas concluídas, ${percentual}%`}
+            className="text-xs font-extrabold text-[#251823] shrink-0"
+          >
             Progresso: {completedSteps.length}/{aulasPlanas.length} ({percentual}%)
           </div>
         </div>

@@ -23,6 +23,7 @@ import {
 import { COMPANY_FOCUS_PLUM, CompanyShell } from '../../components/CompanyShell';
 import { type StageAssessmentConfig } from '../../components/ApplicationTimelineCard';
 import { supabase } from '../../lib/supabase';
+import { pythonApi } from '../../lib/pythonApi';
 import { buildMatchSummary } from '../../utils/candidateMatch';
 
 interface JobSummary {
@@ -542,15 +543,24 @@ export function CompanyJobApplications() {
     window.setTimeout(() => setCopiedId(null), 2000);
   }
 
-  function handleDownloadResumeTxt(item: ApplicationItem) {
+  async function handleDownloadResumePdf(item: ApplicationItem) {
     if (!item.resume_text) return;
-    const blob = new Blob([item.resume_text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `curriculo-${item.candidate_name.toLowerCase().replace(/\s+/g, '-')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const { blob, filename } = await pythonApi.exportBuiltResumePdf({
+        final_resume_text: item.resume_text,
+        job_title: `Curriculo de ${item.candidate_name}`,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Falha ao gerar o PDF do currículo.');
+    }
   }
 
   const selectedMatch = selectedCandidate
@@ -1104,11 +1114,11 @@ export function CompanyJobApplications() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDownloadResumeTxt(selectedCandidate)}
+                            onClick={() => void handleDownloadResumePdf(selectedCandidate)}
                             className="nisia-btn-secondary text-xs py-1.5 px-3"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Baixar .txt</span>
+                            <span>Baixar PDF</span>
                           </button>
                         </>
                       )}

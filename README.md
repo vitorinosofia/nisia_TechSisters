@@ -201,21 +201,15 @@ cd nisia
 npm run frontend:install
 ```
 
-3. Crie `frontend/.env` a partir de `frontend/.env.example` e reinicie o Vite sempre que alterar variáveis.
+3. Crie `frontend/.env` a partir de `frontend/.env.example`, configure `VITE_API_URL=/api` e reinicie o Vite sempre que alterar variáveis.
 
-4. Crie o ambiente virtual e instale as dependências do backend:
+4. Para desenvolvimento local com PHP, copie o modelo de configuração do servidor:
 
 ```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-cd ..
+Copy-Item api/.env.example api/.env
 ```
 
-5. Mantenha as credenciais secretas fora da pasta do projeto. Use o caminho pai `nisia_TechSisters-secrets/php.env` ou configure as mesmas variáveis no ambiente do servidor.
+5. Preencha as credenciais secretas em `api/.env` ou no caminho pai `nisia_TechSisters-secrets/php.env`. Não use arquivos `.env` no bundle do frontend.
 
 6. Aplique migrations/SQL no Supabase, crie o bucket privado `resumes`, configure RLS e publique as Edge Functions necessárias.
 
@@ -233,7 +227,13 @@ Padrão: `http://localhost:5173`.
 
 ### Backend PHP
 
-Sirva o diretório do projeto em Apache/PHP ou coloque `frontend/dist` e `api/` na raiz pública. A API fica em `/api` (`GET /api/health`).
+Em outro terminal, na raiz do projeto:
+
+```powershell
+& "C:\xampp\php\php.exe" -S localhost:8000 api/index.php
+```
+
+Depois confirme `http://localhost:8000/api/health`. Em ambiente Apache, sirva o diretório do projeto ou coloque `frontend/dist` e `api/` na raiz pública. A API fica em `/api` (`GET /api/health`).
 
 ---
 
@@ -304,8 +304,11 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 - `POST /adapt-resume` — rascunho adaptado e `missing_prompts`.
 - `POST /adapt-resume/merge` — consolidação das respostas confirmadas.
 - `POST /adapt-resume/export` — exportação em Markdown.
-- `POST /adapt-resume/export-pdf` — geração de PDF via ReportLab.
-- Routers registrados em `app/routers/`: `career_chat` e `companies` (`/companies/me`, `/companies/me/jobs`, `/companies/me/messages`, etc.).
+- `POST /adapt-resume/export-pdf` — geração nativa de PDF do currículo adaptado.
+- `POST /export-resume-pdf` — geração nativa de PDF do currículo montado.
+- `POST /formalize-resume` — revisão formal dos textos do currículo.
+- `POST /career-chat` — orientação de carreira baseada no currículo.
+- Rotas `/companies/*` — autenticação e operações do portal empresarial.
 
 ---
 
@@ -318,14 +321,15 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 | `npm run frontend:build` | Type-check e build de produção |
 | `npm run frontend:lint` | Executa o lint do frontend |
 | `npm run frontend:preview` | Pré-visualiza `frontend/dist/` |
+| `npm run backend:dev` | Inicia o servidor PHP local na porta 8000 |
 
 ---
 
 ## Qualidade e validação
 
 - Frontend: `cd frontend && npx tsc --noEmit && npm run build`
-- Backend: `cd backend && pytest -v`
-- API: `Invoke-RestMethod http://localhost/api/health`
+- Backend PHP: `& "C:\xampp\php\php.exe" -l api/index.php`
+- API local: `Invoke-RestMethod http://localhost:8000/api/health`
 
 ---
 
@@ -349,9 +353,13 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 
 ## Deploy
 
-1. **Frontend:** gere `frontend/dist/` com `npm run frontend:build`, configure variáveis `VITE_*` no provedor e mantenha `frontend/public/.htaccess` para rotas SPA em Apache.
-2. **Backend:** publique `backend/` com Uvicorn e HTTPS, configurando `GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS` e variáveis Supabase.
-3. **Supabase:** confirme migrations, RLS, bucket `resumes`, Secrets e deploy das Edge Functions; atualize Site URL e Redirect URLs no Auth.
+1. Gere o frontend com `npm run frontend:build`.
+2. Publique todo o conteúdo gerado em `frontend/dist/` na raiz pública da HostGator.
+3. Publique a pasta `api/` separadamente na raiz pública, mantendo `api/index.php`, `api/config.php` e `api/.htaccess`.
+4. Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS`, `SUPABASE_URL` e `SUPABASE_ANON_KEY` no ambiente PHP ou em `api/.env` no servidor.
+5. Inclua o domínio real da HostGator em `CORS_ORIGINS`, separado por vírgulas das origens locais.
+6. Confirme que `api/.htaccess` permite `mod_rewrite` e teste `https://SEU-DOMINIO/api/health`.
+7. No Supabase, confirme migrations, RLS, bucket privado `resumes`, Secrets e Edge Functions; atualize Site URL e Redirect URLs no Auth.
 
 ---
 
@@ -360,13 +368,13 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 - **401 no Supabase REST:** confira `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no `frontend/.env` e reinicie o Vite.
 - **Erro de conexão com `/career-chat` ou `/analyze-resume`:** confirme que o Apache/PHP está ativo, que `api/index.php` está acessível e que `VITE_API_URL=/api`.
 - **CORS no PHP:** inclua protocolo, host e porta exatos em `CORS_ORIGINS`.
-- **`pytest` não encontra `app`:** rode dentro de `backend/` ou defina `PYTHONPATH` apontando para `backend/`.
-- **PowerShell bloqueia `.venv`:** use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` na sessão atual.
+- **PDF não baixa:** confirme que `api/export-resume-pdf` ou `api/adapt-resume/export-pdf` responde com `Content-Type: application/pdf`.
+- **Rota SPA retorna 404 no Apache:** mantenha o `.htaccess` dentro de `frontend/dist/` e habilite `mod_rewrite`.
 
 ---
 
 ## Contribuição
 
-1. Trabalhe em branch própria mantendo a separação entre `frontend/`, `backend/` e `supabase/`.
+1. Trabalhe em branch própria mantendo a separação entre `frontend/`, `api/` e `supabase/`.
 2. Atualize este `README.md` quando adicionar rotas, endpoints, tabelas ou variáveis.
 3. Rode type-check, build e testes antes de abrir PR/merge.
