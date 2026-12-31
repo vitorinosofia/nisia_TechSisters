@@ -309,6 +309,8 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 - `POST /formalize-resume` — revisão formal dos textos do currículo.
 - `POST /career-chat` — orientação de carreira baseada no currículo.
 - Rotas `/companies/*` — autenticação e operações do portal empresarial.
+- O modelo recomendado é `gemini-2.5-flash-lite`; `gemini-2.5-flash` pode ficar como reserva.
+- Tentativas Gemini são registradas em `api/gemini.log` e no log de erro do PHP sem chave ou conteúdo do currículo.
 
 ---
 

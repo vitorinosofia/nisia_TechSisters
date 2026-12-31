@@ -5,6 +5,6 @@
   RewriteRule ^ index.php [QSA,L]
 </IfModule>
 
-<FilesMatch "(^\.|\.env$|\.example$)">
+<FilesMatch "(^\.|\.env$|\.example$|\.log$)">
   Require all denied
 </FilesMatch>
