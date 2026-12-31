@@ -98,6 +98,48 @@ export function Home() {
         </div>
       </section>
 
+      {/* Pitch em vídeo */}
+      <section
+        aria-labelledby="pitch-heading"
+        className="nisia-fade-up max-w-5xl mx-auto px-6"
+        style={{ animationDelay: '125ms' }}
+      >
+        <div className="rounded-[24px] border-[1.5px] border-[#1F1F1F] bg-[#FFFDFA] overflow-hidden shadow-[6px_6px_0_#F78AD0]">
+          <div className="px-5 sm:px-7 py-4 border-b-[1.5px] border-[#1F1F1F] bg-[#F4E7F1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#6B0F62]">
+                Conheça o projeto
+              </p>
+              <h2
+                id="pitch-heading"
+                className="mt-1 text-[22px] sm:text-[28px] font-extrabold text-[#251823]"
+              >
+                Pitch da nísia
+              </h2>
+            </div>
+            <a
+              href="https://www.youtube.com/watch?v=RkQ_7dMxU1g"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`nisia-btn-secondary text-[12px] shrink-0 ${FOCUS_RING}`}
+            >
+              Assistir no YouTube ↗
+            </a>
+          </div>
+          <div className="aspect-video bg-[#32112D]">
+            <iframe
+              src="https://www.youtube-nocookie.com/embed/RkQ_7dMxU1g"
+              title="Pitch da nísia"
+              className="w-full h-full border-0"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Faixa rosa ocupando 100% da largura da tela */}
       <section
         aria-label="Atalhos principais"
