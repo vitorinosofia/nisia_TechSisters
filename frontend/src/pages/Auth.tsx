@@ -71,9 +71,13 @@ export function Auth() {
 
   useEffect(() => {
     let active = true;
+    const recoveryLocation =
+      window.location.hash.includes('type=recovery') ||
+      window.location.search.includes('type=recovery') ||
+      window.location.search.includes('code=');
 
     supabase.auth.getSession().then(({ data }) => {
-      if (active && data.session) {
+      if (active && data.session && !recoveryLocation) {
         resolvePostLoginRedirect();
       }
     });
@@ -81,6 +85,9 @@ export function Auth() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (recoveryLocation || event === 'PASSWORD_RECOVERY') {
+        return;
+      }
       if (active && event === 'SIGNED_IN' && session) {
         resolvePostLoginRedirect();
       }

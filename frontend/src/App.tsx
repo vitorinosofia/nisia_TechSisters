@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { RequireAuth } from './components/RequireAuth';
 import { Home } from './pages/Home';
 import { Auth } from './pages/Auth';
+import { ResetPassword } from './pages/ResetPassword';
 import { Analise } from './pages/Analysis';
 import { Result } from './pages/Result';
 import { ResumeAdapt } from './pages/ResumeAdapt';
@@ -38,6 +39,7 @@ export function App() {
           <Route path="/curriculo/criar" element={<Navigate to="/curriculo/montar" replace />} />
           <Route path="/" element={<Home />} />
           <Route path="/entrar" element={<Auth />} />
+          <Route path="/redefinir-senha" element={<ResetPassword />} />
           <Route path="/analise" element={<RequireAuth><Analise /></RequireAuth>} />
           <Route path="/resultado" element={<RequireAuth><Result /></RequireAuth>} />
           <Route path="/curriculo/montar" element={<RequireAuth><ResumeBuilder /></RequireAuth>} />
