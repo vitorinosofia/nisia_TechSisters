@@ -51,7 +51,7 @@ $normalizeModel = static function (string $model, string $default): string {
 
 return [
     'gemini_api_key' => $get('GEMINI_API_KEY'),
-    'gemini_model' => $normalizeModel($get('GEMINI_MODEL', 'gemini-2.5-flash-lite'), 'gemini-2.5-flash-lite'),
+    'gemini_model' => $normalizeModel($get('GEMINI_MODEL', 'gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite'),
     'gemini_fallback_model' => $normalizeModel($get('GEMINI_FALLBACK_MODEL', 'gemini-2.5-flash'), ''),
     'supabase_url' => $get('SUPABASE_URL', $get('VITE_SUPABASE_URL')),
     'supabase_anon_key' => $get('SUPABASE_ANON_KEY', $get('VITE_SUPABASE_ANON_KEY')),

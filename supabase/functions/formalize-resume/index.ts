@@ -4,7 +4,7 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -60,7 +60,9 @@ ${JSON.stringify(texts)}`;
               temperature: 0.1,
               responseMimeType: 'application/json',
               maxOutputTokens: 1800,
-              thinkingConfig: { thinkingBudget: 0 },
+              thinkingConfig: model.startsWith('gemini-3')
+                ? { thinkingLevel: 'low' }
+                : { thinkingBudget: 0 },
             },
           }),
         },

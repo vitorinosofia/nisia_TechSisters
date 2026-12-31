@@ -28,12 +28,12 @@ class Settings:
         _clean_env_value("VITE_SUPABASE_ANON_KEY", ""),
     )
     gemini_model: str = _normalize_model(
-        _clean_env_value("GEMINI_MODEL", "gemini-2.5-flash"),
-        default="gemini-2.5-flash",
+        _clean_env_value("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        default="gemini-3.5-flash-lite",
     )
     gemini_fallback_model: str = _normalize_model(
         _clean_env_value("GEMINI_FALLBACK_MODEL", ""),
-        default="",
+        default="gemini-2.5-flash",
     )
     cors_origins: list[str] = [
         origin.strip().strip('"').strip("'")
