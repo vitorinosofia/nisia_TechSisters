@@ -1,60 +1,24 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 export function ResetPassword() {
   const navigate = useNavigate();
-  const [ready, setReady] = useState(false);
+  // Guarda o token na abertura da página, antes que o endereço mude
+  const [tokenHash] = useState(() =>
+    new URLSearchParams(window.location.search).get('token_hash'),
+  );
+  const verified = useRef(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-
-    async function prepareRecovery() {
-      const hashOrSearch = `${window.location.hash}${window.location.search}`;
-      const isRecovery =
-        hashOrSearch.includes('type=recovery') ||
-        hashOrSearch.includes('code=');
-
-      if (!isRecovery) return;
-
-      const code = new URLSearchParams(window.location.search).get('code');
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (!active) return;
-        if (error) {
-          setErrorMsg(error.message);
-          return;
-        }
-      }
-
-      const { data } = await supabase.auth.getSession();
-      if (active && data.session) setReady(true);
-    }
-
-    void prepareRecovery();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (active && (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session))) {
-        const hashOrSearch = `${window.location.hash}${window.location.search}`;
-        if (!hashOrSearch.includes('type=recovery') && !hashOrSearch.includes('code=')) return;
-        setReady(true);
-      }
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
 
+    if (!tokenHash) return;
     if (password.length < 8) {
       setErrorMsg('Use pelo menos 8 caracteres.');
       return;
@@ -66,6 +30,18 @@ export function ResetPassword() {
 
     setLoading(true);
     try {
+      // O token só pode ser usado uma vez: se o updateUser falhar, não valida de novo
+      if (!verified.current) {
+        const { error: otpError } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: 'recovery',
+        });
+        if (otpError) {
+          throw new Error('Link expirado ou já usado. Peça um novo e-mail.');
+        }
+        verified.current = true;
+      }
+
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
 
@@ -81,7 +57,7 @@ export function ResetPassword() {
     }
   }
 
-  if (!ready) {
+  if (!tokenHash) {
     return (
       <main className="min-h-screen flex items-center justify-center p-6 bg-[#FAF6F0]">
         <div className="max-w-md w-full bg-[#FFFDFA] border border-[#1F1F1F] rounded-[20px] p-6 space-y-3">
