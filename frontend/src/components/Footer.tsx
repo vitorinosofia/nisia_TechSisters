@@ -19,7 +19,6 @@ export function Footer() {
           <Link to="/analise" className="hover:underline">Análise</Link>
           <Link to="/trilhas" className="hover:underline">Trilhas</Link>
           <Link to="/vagas" className="hover:underline">Vagas</Link>
-          <Link to="/cursos" className="hover:underline">Cursos</Link>
           <Link to="/perfil" className="hover:underline">Privacidade</Link>
           <span className="text-[#F4DDED]/70 text-xs">© 2026 nísia</span>
         </nav>

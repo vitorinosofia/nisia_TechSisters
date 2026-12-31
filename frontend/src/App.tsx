@@ -16,7 +16,6 @@ import { Tracks } from './pages/Tracks';
 import { PracticeLabPage } from './pages/PracticeLabPage';
 import { TrilhaDetalhe } from './pages/TrackDetail';
 import { CompanyJobApplications } from './pages/companies/CompanyJobApplications';
-import { Cursos } from './pages/Courses';
 import { ResumeBuilder } from './pages/ResumeBuilder';
 import { Perfil } from './pages/Profile';
 import {
@@ -60,7 +59,6 @@ export function App() {
           />
           <Route path="/trilhas/provas-praticas" element={<Navigate to="/provas-praticas" replace />} />
           <Route path="/trilhas/:slug" element={<TrilhaDetalhe />} />
-          <Route path="/cursos" element={<Cursos />} />
           <Route
             path="/empresas/vagas/:id/candidaturas"
             element={
@@ -69,7 +67,6 @@ export function App() {
               </RequireAuth>
             }
           />
-          <Route path="/cursos/:slug" element={<TrilhaDetalhe />} />
           <Route
             path="/perfil"
             element={

@@ -2,7 +2,7 @@
 
 Plataforma de orientação profissional voltada a mulheres que desejam entrar, permanecer ou avançar no mercado de trabalho — com área empresarial para divulgação de vagas, busca de talentos e contato estruturado.
 
-> Da experiência que a usuária já possui até o próximo passo concreto: o nísia analisa currículos, compara experiências com vagas, organiza oportunidades, conecta o aprendizado a trilhas e cursos e apoia o recrutamento via portal de empresas.
+> Da experiência que a usuária já possui até o próximo passo concreto: o nísia analisa currículos, compara experiências com vagas, organiza oportunidades, conecta o aprendizado a trilhas e apoia o recrutamento via portal de empresas.
 
 [![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -48,7 +48,7 @@ Fluxo principal da candidata:
 3. Informa a descrição de uma vaga (ou seleciona uma vaga da vitrine).
 4. O sistema compara o currículo com os requisitos da vaga.
 5. Exibe aderência, evidências encontradas, lacunas e plano de estudos.
-6. Permite adaptar o currículo com confirmação de lacunas, exportar (`.md` / PDF), explorar vagas, acompanhar candidaturas e estudar em trilhas/cursos.
+6. Permite adaptar o currículo com confirmação de lacunas, exportar (`.md` / PDF), explorar vagas, acompanhar candidaturas e estudar em trilhas.
 
 Fluxo empresarial:
 
@@ -90,9 +90,9 @@ Fluxo empresarial:
 - Filtros por categoria e busca textual, separando análise de compatibilidade e candidatura.
 - Acompanhamento de candidaturas (`/minhas-candidaturas`) com linha do tempo de etapas e botão para testes anexados pela empresa.
 
-### Trilhas, cursos e prática
+### Trilhas e prática
 
-- Conteúdo modular organizado por pasta de curso em `frontend/src/data/courses/` (ex.: `base-frontend-web`).
+- Conteúdo modular organizado em `frontend/src/data/courses/` para as trilhas (ex.: `base-frontend-web`).
 - Leitura acessível, marca-texto por trecho ou parágrafo inteiro, leitura em voz alta, ajuste de fonte, exportação em PDF, preview interativo de código e questões de revisão.
 - Acompanhamento de progresso por usuária (`track_progress` + apoio local).
 
@@ -124,7 +124,7 @@ flowchart LR
 
 | Camada | Responsabilidade |
 |---|---|
-| `frontend/` | Interface, rotas, estado, autenticação de cliente, catálogo modular de cursos e chamadas de serviço |
+| `frontend/` | Interface, rotas, estado, autenticação de cliente, trilhas modulares e chamadas de serviço |
 | `api/` | Serviço HTTP PHP, extração de PDF, análise/adaptação/merge/exportação PDF, chat de carreira e rotas `/companies/*` |
 | `supabase/functions/` | Edge Functions serverless (`analyze-resume`, `sync-jobs`, `notify-application-status`, `delete-account`) |
 | `supabase/migrations/` | Evolução do esquema PostgreSQL, índices e políticas RLS |
@@ -142,7 +142,7 @@ nisia/
 │   │   ├── components/             # Layout, Navbar, LessonReader, CompanyShell, etc.
 │   │   ├── data/
 │   │   │   ├── companyTalents.ts   # TALENT_LEVELS e base inicial de talentos
-│   │   │   └── courses/            # 1 pasta por curso (meta, módulos, desafios, index)
+│   │   │   └── courses/            # Conteúdo das trilhas (meta, módulos, desafios, index)
 │   │   ├── hooks/                  # Hooks React (ex.: progresso de trilhas)
 │   │   ├── lib/                    # supabase.ts, firebase.ts, pythonApi.ts, pdf.ts
 │   │   ├── pages/
@@ -251,7 +251,6 @@ Depois confirme `http://localhost:8000/api/health`. Em ambiente Apache, sirva o 
 | `/minhas-candidaturas` | Acompanhamento de etapas e testes das vagas inscritas |
 | `/consultor` | Assistente/orientação de carreira |
 | `/trilhas` e `/trilhas/:slug` | Trilhas modulares e acompanhamento |
-| `/cursos` e `/cursos/:slug` | Catálogo e conteúdo de cursos |
 | `/perfil` | Dados pessoais, currículos e privacidade |
 | `/empresas/*` | Portal empresarial (dashboard, vagas, candidaturas, talentos, perfil e contato) |
 
@@ -284,7 +283,7 @@ Depois confirme `http://localhost:8000/api/health`. Em ambiente Apache, sirva o 
 ## Supabase
 
 - **Migrations:** aplique os arquivos em `supabase/migrations/` (incluindo campos de sincronização em `jobs`, etapas/provas em `company_jobs` e histórico em `company_job_applications`).
-- **Tabelas principais:** `profiles`, `resumes`, `analyses`, `jobs`, `courses`, `track_progress`, `companies`, `company_jobs`, `company_job_applications`, `company_messages` (valide nomes e RLS no schema ativo).
+- **Tabelas principais:** `profiles`, `resumes`, `analyses`, `jobs`, `track_progress`, `companies`, `company_jobs`, `company_job_applications`, `company_messages` (valide nomes e RLS no schema ativo).
 - **Storage:** bucket privado `resumes` com políticas por pasta do usuário (`auth.uid()`).
 - **Edge Functions:**
 

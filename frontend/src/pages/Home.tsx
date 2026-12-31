@@ -111,13 +111,7 @@ export function Home() {
           className="nisia-asterisk-spin origin-center aspect-square object-contain pointer-events-none select-none w-[95px] sm:w-[130px] absolute -left-5 sm:-left-6 bottom-0 translate-y-[58%] z-10"
         />
 
-        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-          <Link
-            to="/cursos"
-            className={`nisia-fade-up font-slackey font-normal bg-white border-[1.5px] border-[#1F1F1F] rounded-2xl py-4 sm:py-5 px-6 text-center text-[15px] sm:text-[18px] text-[#1F1F1F] hover:bg-[#FAF6F0] hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center ${FOCUS_RING}`}
-          >
-            Cursos
-          </Link>
+        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <Link
             to="/vagas"
             className={`nisia-fade-up font-slackey font-normal bg-white border-[1.5px] border-[#1F1F1F] rounded-2xl py-4 sm:py-5 px-6 text-center text-[15px] sm:text-[18px] text-[#1F1F1F] hover:bg-[#FAF6F0] hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center ${FOCUS_RING}`}

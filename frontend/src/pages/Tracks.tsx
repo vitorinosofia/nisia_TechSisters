@@ -9,7 +9,7 @@ import { CatalogCard } from '../components/CatalogCard';
 import { RecommendationCard } from '../components/RecommendationCard';
 import { baseFrontendWebCourse } from '../data/courses/base-frontend-web';
 
-const TRACKS_AND_COURSES = [baseFrontendWebCourse];
+const TRACKS = [baseFrontendWebCourse];
 
 const AREAS = [
   'Todas',
@@ -19,21 +19,6 @@ const AREAS = [
   'Gestão',
   'Atendimento',
 ];
-const COURSES_IN_CONSTRUCTION = [
-  {
-    title: 'Trilha Backend & Dados',
-    area: 'Backend & Dados',
-  },
-  {
-    title: 'Trilha de Gestão',
-    area: 'Gestão',
-  },
-  {
-    title: 'Trilha de Atendimento',
-    area: 'Atendimento',
-  },
-];
-
 const PRACTICE_SEARCH_INDEX =
   'provas praticas logica mental concordancia verbal fala ia simulado';
 
@@ -42,7 +27,7 @@ export function Tracks() {
   const [selectedArea, setSelectedArea] = useState('Todas');
   const [search, setSearch] = useState('');
 
-  const tracks = TRACKS_AND_COURSES.filter((item) => item.tipo === 'Trilha');
+  const tracks = TRACKS.filter((item) => item.tipo === 'Trilha');
 
   const filtered = tracks.filter((track) => {
     const matchArea = selectedArea === 'Todas' || track.area === selectedArea;
@@ -60,14 +45,6 @@ export function Tracks() {
       normalizedSearch
         .split(/\s+/)
         .some((term) => PRACTICE_SEARCH_INDEX.includes(term)));
-
-  const constructionCourses = COURSES_IN_CONSTRUCTION.filter((course) => {
-    const matchArea = selectedArea === 'Todas' || course.area === selectedArea;
-    const matchSearch = `${course.title} ${course.area}`
-      .toLowerCase()
-      .includes(search.toLowerCase());
-    return matchArea && matchSearch;
-  });
 
   const totalVisible = filtered.length + (showPracticeCard ? 1 : 0);
 
@@ -147,29 +124,6 @@ export function Tracks() {
                 onAction={() => void handleProtectedNavigate('/provas-praticas')}
               />
             )}
-
-            {constructionCourses.map((course) => (
-              <article
-                key={course.title}
-                className="nisia-editorial-card overflow-hidden flex min-h-[220px] flex-col justify-between border border-[#1F1F1F] bg-[#FFFDFA]"
-              >
-                <div className="min-h-[86px] border-b border-[#1F1F1F] bg-[#F4E7F1] px-5 py-4">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#251823]">
-                    Em construção
-                  </p>
-                  <p className="mt-0.5 text-xs font-bold text-[#251823]">{course.area}</p>
-                </div>
-                <div className="p-5">
-                  <p className="text-xs font-semibold text-[#57454F]">Novo conteúdo em breve</p>
-                  <h3 className="mt-1.5 text-[21px] font-extrabold leading-snug text-[#251823]">
-                    {course.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-[1.42] text-[#57454F]">
-                    Esta trilha está sendo preparada pela equipe da nísia.
-                  </p>
-                </div>
-              </article>
-            ))}
 
             <RecommendationCard />
           </div>
