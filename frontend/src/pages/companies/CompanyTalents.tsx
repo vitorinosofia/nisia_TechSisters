@@ -30,6 +30,7 @@ export function CompanyTalents() {
   );
 
   async function handleToggleTalent(talent: CompanyTalent | SavedTalentRecord) {
+    const id = 'id' in talent ? talent.id : talent.talent_id;
     const payload =
       'id' in talent
         ? {
