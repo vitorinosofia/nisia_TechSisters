@@ -48,7 +48,7 @@ const FOCUS_RING =
 function extractApiErrorMessage(rawMsg: string, fallback: string): string {
   if (!rawMsg) return fallback;
   if (rawMsg === 'Failed to fetch') {
-    return 'Não foi possível conectar ao servidor Python (http://127.0.0.1:8000). Verifique se o uvicorn está rodando.';
+    return 'Não foi possível conectar ao servidor PHP da API. Verifique a configuração em /api.';
   }
 
   const jsonStart = rawMsg.indexOf('{');
@@ -192,7 +192,7 @@ export function Analise() {
       );
       setErrorMsg(
         rawMsg === 'Failed to fetch'
-          ? 'Backend Python offline (porta 8000). Você pode colar o texto do currículo manualmente abaixo.'
+          ? 'Backend PHP offline. Você pode colar o texto do currículo manualmente abaixo.'
           : parsedMsg,
       );
     } finally {

@@ -66,7 +66,7 @@ const ADAPT_INPUT_STORAGE_KEY = 'nisia_adapt_input_v1';
 
 function formatAdaptError(rawMessage: string): string {
   if (rawMessage === 'Failed to fetch') {
-    return 'Não foi possível conectar ao backend Python (http://127.0.0.1:8000). Verifique se o uvicorn está rodando.';
+    return 'Não foi possível conectar ao backend PHP. Verifique a configuração em /api.';
   }
   const normalized = rawMessage.toLowerCase();
   if (
@@ -194,7 +194,7 @@ export function ResumeAdapt() {
       setActiveFileName(extracted.file_name || picked.name);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Falha ao extrair texto do PDF no servidor Python.',
+        err instanceof Error ? err.message : 'Falha ao extrair texto do PDF no servidor PHP.',
       );
     } finally {
       setExtracting(false);

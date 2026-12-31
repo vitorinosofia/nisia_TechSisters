@@ -15,7 +15,7 @@ import { supabase } from '../lib/supabase';
 import { pythonApi } from '../lib/pythonApi';
 
 // Use o mesmo endereço da API que a página de análise usa
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || '/api';
 
 type ExperienceKind = 'professional' | 'academic';
 

@@ -7,7 +7,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 
 const API_BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
-  'http://127.0.0.1:8000';
+  '/api';
 
 export class PdfExtractionError extends Error {
   code: 'NO_TEXT_LAYER' | 'BACKEND_OFFLINE' | 'INVALID_PDF';
@@ -42,7 +42,7 @@ async function extractWithPdfJs(file: File): Promise<string> {
   return pages.join('\n\n').trim();
 }
 
-async function extractWithPythonBackend(file: File): Promise<string> {
+async function extractWithPhpBackend(file: File): Promise<string> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 15000);
 
@@ -69,7 +69,7 @@ async function extractWithPythonBackend(file: File): Promise<string> {
   } catch (err) {
     if (err instanceof PdfExtractionError) throw err;
     throw new PdfExtractionError(
-      'Não foi possível ler o PDF localmente nem conectar ao servidor Python (http://127.0.0.1:8000).',
+      'Não foi possível ler o PDF localmente nem conectar ao servidor PHP.',
       'BACKEND_OFFLINE',
     );
   } finally {
@@ -86,10 +86,10 @@ export async function extractPdfText(file: File): Promise<string> {
       return localText;
     }
   } catch {
-    // Segue para o fallback do backend Python
+    // Segue para o fallback do backend PHP
   }
 
-  const backendText = await extractWithPythonBackend(file);
+  const backendText = await extractWithPhpBackend(file);
   if (backendText.length >= 20) {
     return backendText;
   }

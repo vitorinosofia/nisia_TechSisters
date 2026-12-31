@@ -39,3 +39,6 @@ supabase/.temp/
 .env.*
 !.env.example
 !backend/.env.example
+api/.env
+api/.env.*
+!api/.env.example

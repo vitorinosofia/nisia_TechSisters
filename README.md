@@ -8,7 +8,7 @@ Plataforma de orientação profissional voltada a mulheres que desejam entrar, p
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-Backend-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PHP](https://img.shields.io/badge/PHP-8-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 
 ---
 
@@ -26,7 +26,7 @@ Plataforma de orientação profissional voltada a mulheres que desejam entrar, p
 - [Navegação da aplicação](#navegação-da-aplicação)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Supabase](#supabase)
-- [API FastAPI](#api-fastapi)
+- [API PHP](#api-php)
 - [Scripts disponíveis](#scripts-disponíveis)
 - [Qualidade e validação](#qualidade-e-validação)
 - [Estrutura de dados](#estrutura-de-dados)
@@ -63,7 +63,7 @@ Fluxo empresarial:
 ## Concepção e uso de IA
 
 - **Autoria e visão de produto:** A concepção do **nísia**, o recorte do problema, as regras de produto (como fidelidade estrita às evidências do currículo, consentimento LGPD explícito e separação entre candidatura e análise), a identidade visual e o fluxo das jornadas foram idealizados e conduzidos por mim.
-- **IA utilizada na construção:** O **Google Gemini** foi utilizado como ferramenta de apoio técnico durante o desenvolvimento — auxiliando na estruturação de componentes React/TypeScript, endpoints Python/FastAPI, consultas SQL/RLS no Supabase, revisões de acessibilidade e documentação — além de compor o motor de análise e adaptação de currículos em tempo de execução via API.
+- **IA utilizada na construção:** O **Google Gemini** foi utilizado como ferramenta de apoio técnico durante o desenvolvimento — auxiliando na estruturação de componentes React/TypeScript, endpoints PHP, consultas SQL/RLS no Supabase, revisões de acessibilidade e documentação — além de compor o motor de análise e adaptação de currículos em tempo de execução via API.
 
 ---
 
@@ -99,7 +99,7 @@ Fluxo empresarial:
 ### Portal de empresas
 
 - Páginas separadas em `frontend/src/pages/companies/` (`CompanyHome`, `CompanyAuth`, `CompanyDashboard`, `CompanyJobs`, `CompanyJobEditor`, `CompanyJobApplications`, `CompanyTalents`, `CompanyTalentProfile`, `CompanyTalentMessage`, `CompanyProfile`).
-- Integração com rotas autenticadas do FastAPI (`/companies/*`) e notificações por etapa via Edge Function (`notify-application-status`).
+- Integração com rotas autenticadas da API PHP (`/companies/*`) e notificações por etapa via Edge Function (`notify-application-status`).
 
 ---
 
@@ -114,10 +114,10 @@ flowchart LR
     F --> EF[Supabase Edge Functions]
     EF --> AI[Google Gemini]
     EF --> JOBS[Fontes de vagas]
-    F --> PY[FastAPI Python]
-    PY --> PDF[pypdf + ReportLab]
-    PY --> AI
-    PY --> SD
+    F --> PHP[API PHP]
+    PHP --> PDF[Gerador PDF nativo]
+    PHP --> AI
+    PHP --> SD
 ```
 
 ### Separação de responsabilidades
@@ -125,7 +125,7 @@ flowchart LR
 | Camada | Responsabilidade |
 |---|---|
 | `frontend/` | Interface, rotas, estado, autenticação de cliente, catálogo modular de cursos e chamadas de serviço |
-| `backend/` | Serviço HTTP Python/FastAPI, extração de PDF, análise/adaptação/merge/exportação PDF, chat de carreira e rotas `/companies/*` |
+| `api/` | Serviço HTTP PHP, extração de PDF, análise/adaptação/merge/exportação PDF, chat de carreira e rotas `/companies/*` |
 | `supabase/functions/` | Edge Functions serverless (`analyze-resume`, `sync-jobs`, `notify-application-status`, `delete-account`) |
 | `supabase/migrations/` | Evolução do esquema PostgreSQL, índices e políticas RLS |
 
@@ -151,17 +151,11 @@ nisia/
 │   ├── .env.example
 │   ├── package.json
 │   └── vite.config.ts
-├── backend/
-│   ├── app/
-│   │   ├── main.py                 # App FastAPI + registro de routers
-│   │   ├── config.py               # Leitura de backend/.env
-│   │   ├── schemas.py              # Modelos Pydantic
-│   │   ├── routers/                # career_chat.py, companies.py
-│   │   └── services/               # gemini_client.py, resume_extractor.py, exporter
-│   ├── tests/                      # Testes com pytest
-│   ├── .env.example
-│   ├── requirements.txt
-│   └── .venv/                      # Ambiente local (ignorado pelo Git)
+├── api/
+│   ├── index.php                   # Rotas PHP e integração Gemini/Supabase
+│   ├── config.php                  # Configuração server-side fora do bundle
+│   ├── .env.example                # Modelo de configuração do servidor
+│   └── .htaccess                   # Regras locais da API
 ├── supabase/
 │   ├── functions/
 │   │   ├── analyze-resume/
@@ -177,7 +171,7 @@ nisia/
 ## Tecnologias
 
 - **Frontend:** React 19, TypeScript, Vite 8, React Router, Tailwind CSS 4 (`@tailwindcss/vite`), Supabase JS, Firebase SDK (auxiliar), `pdf.js`, Lucide React.
-- **Backend:** Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX, `pypdf`, `reportlab`, `python-dotenv`, `python-multipart`.
+- **Backend:** PHP 8+, cURL, Apache mod_rewrite e geração nativa de PDF.
 - **Plataforma:** Supabase (Auth, PostgreSQL + RLS, Storage, Edge Functions em Deno), Google Gemini API.
 
 ---
@@ -185,7 +179,7 @@ nisia/
 ## Pré-requisitos
 
 - Node.js 20+ e npm 10+
-- Python 3.10+
+- PHP 8+ com cURL habilitado (Apache com mod_rewrite recomendado)
 - Projeto no Supabase configurado
 - Chave da API Google Gemini (para backend e/ou Edge Functions)
 - Supabase CLI (opcional para deploy de migrations, secrets e Edge Functions)
@@ -221,7 +215,7 @@ Copy-Item .env.example .env
 cd ..
 ```
 
-5. Preencha `backend/.env` (`GEMINI_API_KEY`, `GEMINI_MODEL`, `CORS_ORIGINS`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`).
+5. Mantenha as credenciais secretas fora da pasta do projeto. Use o caminho pai `nisia_TechSisters-secrets/php.env` ou configure as mesmas variáveis no ambiente do servidor.
 
 6. Aplique migrations/SQL no Supabase, crie o bucket privado `resumes`, configure RLS e publique as Edge Functions necessárias.
 
@@ -237,13 +231,9 @@ npm run frontend:dev
 
 Padrão: `http://localhost:5173`.
 
-### Terminal 2 — Backend Python
+### Backend PHP
 
-```powershell
-npm run backend:dev
-```
-
-Padrão: `http://127.0.0.1:8000` (`GET /health`, `/docs`, `/openapi.json`).
+Sirva o diretório do projeto em Apache/PHP ou coloque `frontend/dist` e `api/` na raiz pública. A API fica em `/api` (`GET /api/health`).
 
 ---
 
@@ -273,10 +263,10 @@ Padrão: `http://127.0.0.1:8000` (`GET /health`, `/docs`, `/openapi.json`).
 
 - `VITE_SUPABASE_URL` (obrigatória)
 - `VITE_SUPABASE_ANON_KEY` (obrigatória — chave pública; nunca usar `service_role`)
-- `VITE_API_URL` (recomendada em dev/prod, ex.: `http://127.0.0.1:8000`)
+- `VITE_API_URL` (mesma origem em produção: `/api`)
 - `VITE_FIREBASE_*` (opcionais, apenas para o helper auxiliar)
 
-### Backend (`backend/.env`)
+### Backend (`php.env`, fora do repositório)
 
 - `GEMINI_API_KEY`
 - `GEMINI_MODEL` (ex.: `gemini-2.5-flash` ou modelo ativo na chave)
@@ -306,9 +296,9 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 
 ---
 
-## API FastAPI
+## API PHP
 
-- `GET /health` — status e modelo configurado.
+- `GET /health` — status da API.
 - `POST /extract-pdf` — extração de texto de PDF (`multipart/form-data`, limite de 10 MB).
 - `POST /analyze-resume` — análise comparativa currículo × vaga.
 - `POST /adapt-resume` — rascunho adaptado e `missing_prompts`.
@@ -328,8 +318,6 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 | `npm run frontend:build` | Type-check e build de produção |
 | `npm run frontend:lint` | Executa o lint do frontend |
 | `npm run frontend:preview` | Pré-visualiza `frontend/dist/` |
-| `npm run backend:install` | Instala dependências Python no `.venv` |
-| `npm run backend:dev` | Inicia FastAPI com reload |
 
 ---
 
@@ -337,7 +325,7 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 
 - Frontend: `cd frontend && npx tsc --noEmit && npm run build`
 - Backend: `cd backend && pytest -v`
-- API: `Invoke-RestMethod http://127.0.0.1:8000/health`
+- API: `Invoke-RestMethod http://localhost/api/health`
 
 ---
 
@@ -370,8 +358,8 @@ supabase functions deploy notify-application-status --project-ref <PROJECT_REF>
 ## Solução de problemas
 
 - **401 no Supabase REST:** confira `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no `frontend/.env` e reinicie o Vite.
-- **Erro de conexão com `/career-chat` ou `/analyze-resume`:** confirme que o `uvicorn` está rodando na porta `8000` com o `.venv` ativo e que `VITE_API_URL` aponta para ele.
-- **CORS no FastAPI:** inclua protocolo, host e porta exatos em `CORS_ORIGINS`.
+- **Erro de conexão com `/career-chat` ou `/analyze-resume`:** confirme que o Apache/PHP está ativo, que `api/index.php` está acessível e que `VITE_API_URL=/api`.
+- **CORS no PHP:** inclua protocolo, host e porta exatos em `CORS_ORIGINS`.
 - **`pytest` não encontra `app`:** rode dentro de `backend/` ou defina `PYTHONPATH` apontando para `backend/`.
 - **PowerShell bloqueia `.venv`:** use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` na sessão atual.
 
