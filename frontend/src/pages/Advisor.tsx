@@ -194,7 +194,10 @@ export function Advisor() {
   const ready = resumeText.length >= 50;
 
   return (
-    <div className="w-full max-w-[860px] mx-auto px-5 pt-8 sm:pt-12 pb-10 space-y-6">
+    <div
+      className="w-full max-w-[860px] mx-auto px-5 pb-10 space-y-6"
+      style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2rem)' }}
+    >
       <header className="space-y-2">
         <Link
           to={returnTo}
